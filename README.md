@@ -7,33 +7,42 @@ tool definitions, tool_use rounds and tool_result contents.
 
 ## Files
 
-- `predict.py` — trajectory predictor: OpenAI-style message list → predicted `prompt_tokens`.
-- `regress.py` — replays saved payload logs (jsonl of completions payloads) and compares
-  prediction against the live API.
+- `agent-haiku.py` — the agent under test. Talks to the native Anthropic Messages API with its
+  own system prompt and three tools (`read_file`, `write_file`, `run_shell`). Set
+  `AGENT_HAIKU_LOG=path.jsonl` to record every request it sends plus the billed
+  `prompt_tokens = input + cache_read + cache_creation`.
+- `predict.py` — trajectory predictor: OpenAI-style message list → predicted `prompt_tokens`
+  (completions-shim grammar; see `post-v1.md`).
+- `post-v1.md` — native-API account through the completions shim.
+- `post-v2.md` — native Messages grammar, measured through `agent-haiku.py` itself.
 
-## Model
+## Model (native Messages, `post-v2.md`)
 
 Content costs come from ctok v3 (`token_count(text, "3.0") - 7`). The request structure adds:
 
 | element | tokens |
 |---|---|
-| frame (single-message reference) | 8 |
-| tools array (agentknit's 4 tools) | 861 |
-| system message | content + 1 |
+| frame | 8 |
+| tools preamble (agent's TOOLS) | 805 (806 with a system message) |
+| system message | content only |
 | first user message | content − 1 |
-| later user messages | 6 + content |
+| user after non-user | 6 + content |
+| user after user (merged) | 1 + content |
 | assistant text message | content |
-| tool round, 1 call | 47 − (round−1) + tok(name) + args + Σ(ctok(tr) − disc(tr)) |
-| tool round, n≥2 calls | 93 − (round−1) + 2·Σtok(names) + Σargs + Σ(8 + ctok(tr) − disc(tr)) |
-| tool args pair | 15 + tok(key) + tok(value) (digit-only values: groups of 3) |
+| text block inside a tool_use message | content (+1 from round 2) |
+| tool_use, i = 0 | 47 + tok(name), −1 if round ≥ 2 |
+| tool_use, i = 1 | 65 + 2·tok(name) |
+| tool_use, i ≥ 2 | 39 + 2·tok(name) |
+| args pair | 15 + tok(key) + val(value) |
+| string arg value | quoted + 1, +1 for bracket/quote glued to a word char at an edge |
+| int arg value | digit groups of `abs(v)`, +1 for a minus sign |
+| tool_result content | tok('"' + s + '"') − 3, +1 if it ends in `'` or `/` |
+| tool_result `is_error` | +8 flat |
 
-`disc(tr)` = 1 + [bare `<`/`{`/`(` start] + [`. } ] >` end] + [all digits] − [trailing newline]:
-the ctok word-boundary markers that vanish when content is embedded between JSON scaffold
-characters instead of standing alone.
-
-All constants were measured against the live API; see git history for the probe scripts.
+All constants were measured against the live API; see `post-v2.md` for the probes.
 
 ## Verified
 
-10/10 calls exact across five recorded trajectories (write/read, parallel tool calls, shell
-output JSON results, `<hash>`-wrapped read results, merged user turns).
+29/29 calls exact across eleven live `agent-haiku.py` trajectories (single and parallel tool
+calls, `is_error` results, integer line-range arguments, JSON and file-content results,
+absolute paths, merged user turns).
