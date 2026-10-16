@@ -39,7 +39,7 @@ def disc(s: str) -> int:
 
 def probe(payload: dict) -> int:
     payload.setdefault("max_tokens", 1); payload.setdefault("model", "x")
-    out = subprocess.run(['/home/martin/bin/claude-haiku-completions.py'],
+    out = subprocess.run(['/home/martin/bin/anthropic-completions.py', '--model', 'claude-haiku-4.5'],
                          input=json.dumps(payload), capture_output=True, text=True, timeout=120)
     if out.returncode != 0: raise RuntimeError(out.stderr[:300])
     return json.loads(out.stdout)['usage']['prompt_tokens']

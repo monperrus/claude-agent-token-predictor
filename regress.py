@@ -6,7 +6,7 @@ from predict import predict
 def probe_retry(payload, tries=6):
     payload.setdefault("max_tokens", 1); payload.setdefault("model", "x")
     for attempt in range(tries):
-        out = subprocess.run(['/home/martin/bin/claude-haiku-completions.py'],
+        out = subprocess.run(['/home/martin/bin/anthropic-completions.py', '--model', 'claude-haiku-4.5'],
                              input=json.dumps(payload), capture_output=True, text=True, timeout=180)
         if out.returncode == 0:
             return json.loads(out.stdout)['usage']['prompt_tokens']
