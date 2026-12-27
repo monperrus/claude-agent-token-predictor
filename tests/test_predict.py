@@ -1,4 +1,4 @@
-"""The rules of post.md, on the values it reports; and the replication loop, with a fake API."""
+"""The rules of the article, on the values it reports; and the replication loop, with a fake API."""
 
 from __future__ import annotations
 

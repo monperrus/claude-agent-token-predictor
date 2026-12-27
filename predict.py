@@ -1,7 +1,7 @@
 """Predict the prompt_tokens of a Claude Haiku 4.5 agent call offline, from its Messages API payload.
 
 ctok counts the text; the constants below are the scaffolding the API puts around it. They were measured in
-August 2026 with the probes described in post.md. A constant holds for the tools of agent_haiku.py only: TOOLS_PREAMBLE.
+August 2026 with the probes described in the article (README.md). A constant holds for the tools of agent_haiku.py only: TOOLS_PREAMBLE.
 """
 
 from __future__ import annotations

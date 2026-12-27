@@ -7,7 +7,8 @@ tool definitions, tool_use rounds and tool_result contents.
 
 ## Files
 
-- `post.md`: the article, on the native Messages API. `post-v1.md`: the earlier one, through a translation layer.
+- The article: [Reconstructing agentic token counts natively](https://www.monperrus.net/martin/agentic-token-counts). `post-v1.md` is the earlier
+  one, through a translation layer.
 - `predict.py`: the predictor. `replicate.py`: runs eleven live tasks and compares, or checks recorded calls offline.
 - `agent_haiku.py`: the agent under test, with three tools (`read_file`, `write_file`, `run_shell`).
 
@@ -41,9 +42,11 @@ Content costs come from ctok v3 (`token_count(text, "3.0") - 7`). The request st
 | tool_result content | tok('"' + s + '"') − 3, +1 if it ends in `'` or `/` |
 | tool_result `is_error` | +8 flat |
 
-All constants were measured against the live API; see `post.md` for the probes.
+All constants were measured against the live API; see [the article](https://www.monperrus.net/martin/agentic-token-counts) for the probes.
 
 ## Verified
+
+On 15 August 2026 (the logs were not kept; `replicate.py run` repeats the experiment and keeps them):
 
 29/29 calls exact across eleven live `agent_haiku.py` trajectories (single and parallel tool
 calls, `is_error` results, integer line-range arguments, JSON and file-content results,
