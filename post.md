@@ -1,15 +1,21 @@
 # Reconstructing agentic token counts natively — no shim, no translation layer
 
+Code and replication script: [github.com/monperrus/claude-tokenizer](https://github.com/monperrus/claude-tokenizer).
+
 ## The question
 
-The [previous post](../post-v1.md) answered it through the OAuth-backed completions shim: build
+Can the prompt size of every call of an agent session be predicted offline?
+[`ctok`](https://github.com/sanderland/ctok), by Sander Land, counts the tokens of a single message exactly; an agent
+session also has tool definitions, tool calls and tool results.
+
+The [previous post](https://github.com/monperrus/claude-tokenizer/blob/main/post-v1.md) answered it through the OAuth-backed completions shim: build
 an OpenAI-style payload, let `claude-haiku-completions.py` translate it to a Messages request,
 read `prompt_tokens` back. That worked — 10/10 calls exact — but it left a confounder on the
 table. The shim writes its own message shapes, adds its own cache breakpoints, and wraps results
 in its own way. Every constant I measured was a constant *of the translation*, not necessarily of
 the API.
 
-This round removes the shim entirely. `./agent-haiku.py` talks to
+This round removes the shim entirely. `./agent_haiku.py` talks to
 `claude-haiku-4-5-20251001` through the native Anthropic Messages API with **its own**
 `SYSTEM_PROMPT`, **its own** three-tool `TOOLS` array (`read_file`, `write_file`,
 `run_shell`), and **its own** loop. The agent records every request it makes
@@ -28,7 +34,7 @@ different from the shim's in almost every constant.
 - Probes send hand-built Messages payloads through the agent's own client (same OAuth
   credentials, same `system`, same `tools`), vary one structural element at a time, and read
   `prompt_tokens`.
-- Trajectories are real agent runs (`agent-haiku.py "<task>"`) with
+- Trajectories are real agent runs (`agent_haiku.py "<task>"`) with
   `AGENT_HAIKU_LOG=/tmp/log.jsonl`; each line is the `messages` list as sent, plus the billed
   prompt size.
 
@@ -207,6 +213,9 @@ describes the Messages API.
   as a documented miss.
 
 ## Repro sketch
+
+The same rules as a program: `predict.py` in the [repository](https://github.com/monperrus/claude-tokenizer);
+`replicate.py run` repeats the experiment and keeps its data.
 
 ```python
 tok = lambda s: len(tokenize(s)) - 7 if s else 0          # ctok v3, frame stripped

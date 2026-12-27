@@ -1,10 +1,7 @@
 #!/usr/bin/env python3
-"""Minimal coding agent implementing spec-anthropic.md.
+"""Minimal coding agent on the Anthropic Messages API, with three tools. It needs $ANTHROPIC_API_KEY.
 
-Authentication follows ~/bin/claude-haiku-bare: falls back to the
-claude.ai OAuth token in ~/.claude/.credentials.json when no API key
-is supplied, so it works out of the box with a Claude subscription
-login instead of requiring $ANTHROPIC_API_KEY.
+AGENT_HAIKU_LOG=FILE records every request with the prompt size the API reports.
 """
 
 from __future__ import annotations
@@ -17,12 +14,8 @@ import sys
 import time
 from pathlib import Path
 
-try:
-    import anthropic
-except ImportError:
-    sys.exit("pip install anthropic")
+import anthropic
 
-CREDENTIALS_FILE = Path.home() / ".claude" / ".credentials.json"
 DEFAULT_MODEL = "claude-haiku-4-5-20251001"
 DEFAULT_BASE_URL = "https://api.anthropic.com"
 DEFAULT_MAX_TURNS = 20
@@ -188,21 +181,8 @@ def describe_result(name: str, result: str, is_error: bool) -> str:
 # --- Auth ----------------------------------------------------------------
 
 
-def get_oauth_token() -> str:
-    try:
-        creds = json.loads(CREDENTIALS_FILE.read_text())
-    except Exception as e:
-        sys.exit(f"No API key given and could not read {CREDENTIALS_FILE}: {e}")
-    token = creds.get("claudeAiOauth", {}).get("accessToken")
-    if not token:
-        sys.exit(f"No claudeAiOauth.accessToken in {CREDENTIALS_FILE}")
-    return token
-
-
-def build_client(api_key: str | None, base_url: str) -> "anthropic.Anthropic":
-    if api_key:
-        return anthropic.Anthropic(api_key=api_key, base_url=base_url)
-    return anthropic.Anthropic(auth_token=get_oauth_token(), base_url=base_url)
+def build_client(api_key: str | None, base_url: str) -> anthropic.Anthropic:
+    return anthropic.Anthropic(api_key=api_key, base_url=base_url)
 
 
 # --- API call with retry ---------------------------------------------------
@@ -229,7 +209,7 @@ def accumulate_usage(totals: dict, usage) -> None:
     totals["cache_creation_input_tokens"] += cache_creation
 
 
-def call_api(client: "anthropic.Anthropic", model: str, messages: list, log_path: str | None = None):
+def call_api(client: anthropic.Anthropic, model: str, messages: list, log_path: str | None = None):
     delay = 1.0
     for attempt in range(4):
         try:
@@ -350,12 +330,11 @@ def main() -> None:
         task = ""
 
     if not task.strip():
-        sys.exit("Usage: agent-haiku.py [OPTIONS] \"<task>\"  or  echo <task> | agent-haiku.py")
+        sys.exit("Usage: agent_haiku.py [OPTIONS] \"<task>\"  or  echo <task> | agent_haiku.py")
 
     cwd = Path(args.cwd).resolve()
     api_key = args.api_key or None
     if api_key is None:
-        import os
         api_key = os.environ.get("ANTHROPIC_API_KEY")
 
     try:

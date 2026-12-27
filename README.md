@@ -1,22 +1,24 @@
 # claude-tokenizer
 
 Offline reconstruction of Claude tokenizer counts (via [ctok](https://github.com/sanderland/ctok)),
-extended to predict **entire `agent-haiku` trajectories** — the exact `prompt_tokens` the
+extended to predict **entire `agent_haiku.py` trajectories** — the exact `prompt_tokens` the
 claude-haiku-4-5 Messages API reports for each call of a multiturn agentic session, including
 tool definitions, tool_use rounds and tool_result contents.
 
 ## Files
 
-- `agent-haiku.py` — the agent under test. Talks to the native Anthropic Messages API with its
-  own system prompt and three tools (`read_file`, `write_file`, `run_shell`). Set
-  `AGENT_HAIKU_LOG=path.jsonl` to record every request it sends plus the billed
-  `prompt_tokens = input + cache_read + cache_creation`.
-- `predict.py` — trajectory predictor: OpenAI-style message list → predicted `prompt_tokens`
-  (completions-shim grammar; see `post-v1.md`).
-- `post-v1.md` — native-API account through the completions shim.
-- `post-v2.md` — native Messages grammar, measured through `agent-haiku.py` itself.
+- `post.md`: the article, on the native Messages API. `post-v1.md`: the earlier one, through a translation layer.
+- `predict.py`: the predictor. `replicate.py`: runs eleven live tasks and compares, or checks recorded calls offline.
+- `agent_haiku.py`: the agent under test, with three tools (`read_file`, `write_file`, `run_shell`).
 
-## Model (native Messages, `post-v2.md`)
+```sh
+export ANTHROPIC_API_KEY=...
+uv run --with ctok --with anthropic replicate.py run    # the model picks shell commands that run on your machine
+uv run --with ctok --with anthropic replicate.py check  # offline, on trajectories.jsonl
+uv run --with ctok --with anthropic --with pytest pytest -q
+```
+
+## Model (native Messages, `post.md`)
 
 Content costs come from ctok v3 (`token_count(text, "3.0") - 7`). The request structure adds:
 
@@ -39,10 +41,10 @@ Content costs come from ctok v3 (`token_count(text, "3.0") - 7`). The request st
 | tool_result content | tok('"' + s + '"') − 3, +1 if it ends in `'` or `/` |
 | tool_result `is_error` | +8 flat |
 
-All constants were measured against the live API; see `post-v2.md` for the probes.
+All constants were measured against the live API; see `post.md` for the probes.
 
 ## Verified
 
-29/29 calls exact across eleven live `agent-haiku.py` trajectories (single and parallel tool
+29/29 calls exact across eleven live `agent_haiku.py` trajectories (single and parallel tool
 calls, `is_error` results, integer line-range arguments, JSON and file-content results,
 absolute paths, merged user turns).
