@@ -19,7 +19,7 @@ uv run --with ctok --with anthropic replicate.py check  # offline, on trajectori
 uv run --with ctok --with anthropic --with pytest pytest -q
 ```
 
-## Model (native Messages, `post.md`)
+## Model (native Messages API)
 
 Content costs come from ctok v3 (`token_count(text, "3.0") - 7`). The request structure adds:
 
