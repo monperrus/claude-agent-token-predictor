@@ -1,4 +1,4 @@
-# claude-tokenizer
+# claude-agent-token-predictor
 
 Offline reconstruction of Claude tokenizer counts (via [ctok](https://github.com/sanderland/ctok)),
 extended to predict **entire `agent_haiku.py` trajectories** — the exact `prompt_tokens` the
