@@ -46,8 +46,13 @@ All constants were measured against the live API; see [the article](https://www.
 
 ## Verified
 
-On 15 August 2026 (the logs were not kept; `replicate.py run` repeats the experiment and keeps them):
+On 28 December 2026, with ctok 1.4.0: 31/32 calls exact across eleven live `agent_haiku.py` trajectories, recorded in
+`trajectories.jsonl` (single and parallel tool calls, an `is_error` result, integer line-range arguments, JSON and
+file-content results, an absolute path).
 
-29/29 calls exact across eleven live `agent_haiku.py` trajectories (single and parallel tool
-calls, `is_error` results, integer line-range arguments, JSON and file-content results,
-absolute paths, merged user turns).
+The miss is one token too many, on the content of `/etc/hosts.allow`. Probes locate it in the `tool_result` rule: a
+content that starts with `# ` or `> ` and a word costs one token less than predicted (`# Title`, `> a`; not `## Title`,
+`#a`, `- item`, nor a `# Title` on a later line). ctok counts the same texts exactly as plain messages. `predict.py`
+does not model this.
+
+An earlier run, on 15 August 2026, gave 29/29; its logs were not kept.
